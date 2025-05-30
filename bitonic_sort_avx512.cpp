@@ -1,69 +1,101 @@
 #include <iostream>
 #include <algorithm>
-#include <immintrin.h>
+#include <chrono>
+#include <random>
 #include <cassert>
 #include <cstring>
 
-// Helper: print 32 integers
-void print32(const int* arr, const char* label) {
-    std::cout << label << ": ";
-    for (int i = 0; i < 32; ++i) std::cout << arr[i] << ' ';
-    std::cout << std::endl;
+// Scalar selection sort for n=16
+void selection_sort16(int* arr) {
+    for (int i = 0; i < 15; ++i) {
+        int min_idx = i;
+        for (int j = i + 1; j < 16; ++j) {
+            if (arr[j] < arr[min_idx]) min_idx = j;
+        }
+        std::swap(arr[i], arr[min_idx]);
+    }
 }
 
-// AVX-512 bitonic merge for 32 values (2 sorted input arrays of 16)
-void bitonic32_merge_correct(const int* a, const int* b, int* out) {
-    alignas(64) int tmp[32];
-    std::copy(a, a + 16, tmp);
-    std::copy(b, b + 16, tmp + 16);
+// Block-wise merge (merges two sorted blocks of len into output)
+void merge_blocks(const int* left, const int* right, int* out, int len) {
+    int i = 0, j = 0, k = 0;
+    while (i < len && j < len) {
+        if (left[i] < right[j])
+            out[k++] = left[i++];
+        else
+            out[k++] = right[j++];
+    }
+    while (i < len) out[k++] = left[i++];
+    while (j < len) out[k++] = right[j++];
+}
 
-    // First, the input is two sorted arrays: [a0...a15 | b0...b15]
-    // We must reverse b to make a bitonic sequence (ascending, descending)
-    std::reverse(tmp + 16, tmp + 32);
+// Align helpers
+int* aligned_malloc(size_t n) {
+    void* p = nullptr;
+    if (posix_memalign(&p, 64, n * sizeof(int)) != 0) p = nullptr;
+    return reinterpret_cast<int*>(p);
+}
+void aligned_free(int* p) { free(p); }
 
-    // Now apply the bitonic sorting network for 32:
-    for (int size = 2; size <= 32; size *= 2) {
-        for (int stride = size / 2; stride > 0; stride /= 2) {
-            for (int i = 0; i < 32; ++i) {
-                int j = i ^ stride;
-                if (j > i) {
-                    if ((i & size) == 0) {
-                        if (tmp[i] > tmp[j]) std::swap(tmp[i], tmp[j]);
-                    } else {
-                        if (tmp[i] < tmp[j]) std::swap(tmp[i], tmp[j]);
-                    }
-                }
+bool is_sorted(const int* arr, int n) {
+    for (int i = 1; i < n; ++i)
+        if (arr[i - 1] > arr[i]) return false;
+    return true;
+}
+
+void blockwise_merge_sort(int* arr, int n, int block_size = 16) {
+    // 1. Sort every block
+    for (int i = 0; i < n; i += block_size)
+        selection_sort16(arr + i);
+
+    // 2. Iterative block-wise merge
+    int* buf = aligned_malloc(n);
+    for (int size = block_size; size < n; size *= 2) {
+        for (int i = 0; i < n; i += 2 * size) {
+            if (i + 2 * size <= n) {
+                merge_blocks(arr + i, arr + i + size, buf + i, size);
+            } else if (i + size < n) {
+                // Handle end of array if it's not a perfect fit
+                int right_size = n - (i + size);
+                merge_blocks(arr + i, arr + i + size, buf + i, right_size);
+            } else {
+                std::copy(arr + i, arr + n, buf + i);
             }
         }
+        std::memcpy(arr, buf, n * sizeof(int));
     }
-    // Copy out result
-    std::copy(tmp, tmp + 32, out);
+    aligned_free(buf);
 }
 
 int main() {
-    // 1. Prepare two sorted blocks
-    alignas(64) int A[16], B[16], C[32], C_ref[32];
-    for (int i = 0; i < 16; ++i) {
-        A[i] = i * 2 + 1;   // Odd numbers: 1, 3, ..., 31
-        B[i] = i * 2 + 2;   // Even numbers: 2, 4, ..., 32
-    }
+    constexpr int n = 1 << 15; // 32768
+    int* data = aligned_malloc(n);
+    int* ref = aligned_malloc(n);
 
-    // 2. SIMD bitonic merge (using *correct* bitonic network)
-    bitonic32_merge_correct(A, B, C);
+    std::mt19937 rng(42);
+    std::uniform_int_distribution<int> dist(0, 1000000);
+    for (int i = 0; i < n; ++i)
+        data[i] = dist(rng);
 
-    // 3. Reference merge
-    std::copy(A, A+16, C_ref);
-    std::copy(B, B+16, C_ref+16);
-    std::inplace_merge(C_ref, C_ref+16, C_ref+32);
+    std::memcpy(ref, data, n * sizeof(int));
 
-    // 4. Compare and print if not equal
-    if (!std::equal(C, C+32, C_ref)) {
-        print32(C, "SIMD Result");
-        print32(C_ref, "Reference");
-        std::cerr << "FAIL: SIMD 32-merge does not match reference!" << std::endl;
-        return 1;
-    } else {
-        std::cout << "SIMD 32-merge SUCCESS!" << std::endl;
-    }
+    auto t1 = std::chrono::high_resolution_clock::now();
+    blockwise_merge_sort(data, n, 16);
+    auto t2 = std::chrono::high_resolution_clock::now();
+
+    bool ok = is_sorted(data, n);
+    std::cout << "Blockwise Merge Sort " << (ok ? "SUCCESS" : "FAIL") << std::endl;
+    auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count();
+    std::cout << "Blockwise Merge Sort Time: " << ms << " ms" << std::endl;
+
+    t1 = std::chrono::high_resolution_clock::now();
+    std::stable_sort(ref, ref + n);
+    t2 = std::chrono::high_resolution_clock::now();
+    ms = std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count();
+    std::cout << "std::stable_sort Time: " << ms << " ms" << std::endl;
+
+    assert(std::equal(data, data + n, ref));
+    aligned_free(data);
+    aligned_free(ref);
     return 0;
 }
