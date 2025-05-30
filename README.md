@@ -1,6 +1,21 @@
 <a name="readme-top"></a>
 
-# 
+# Step 2 Output:
+
+kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++17 -mavx512f -O3 bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
+
+kb24850@morpheus:~/cs6850-sum25$ ./bitonic_sort_avx512.x
+
+SIMD Block Sort+Copy SUCCESS
+
+SIMD Block Sort+Copy Time: 2 ms
+
+std::stable_sort Time: 6 ms
+
+kb24850@morpheus:~/cs6850-sum25$ 
+
+# Step 1 Output:
+
 kb24850@morpheus:~$ cd cs6850-sum25
 
 kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++17 -mavx512f -O3 bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
