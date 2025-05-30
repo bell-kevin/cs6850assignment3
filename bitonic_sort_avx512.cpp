@@ -4,6 +4,7 @@
 #include <random>
 #include <cassert>
 #include <cstring>
+#include <immintrin.h>
 
 // Scalar selection sort for n=16
 void selection_sort16(int* arr) {
@@ -16,7 +17,7 @@ void selection_sort16(int* arr) {
     }
 }
 
-// Block-wise merge (merges two sorted blocks of len into output)
+// Scalar merge: merges two sorted blocks of length len
 void merge_blocks(const int* left, const int* right, int* out, int len) {
     int i = 0, j = 0, k = 0;
     while (i < len && j < len) {
@@ -43,8 +44,9 @@ bool is_sorted(const int* arr, int n) {
     return true;
 }
 
-void blockwise_merge_sort(int* arr, int n, int block_size = 16) {
-    // 1. Sort every block
+// Blockwise merge sort, all merges are scalar
+void blockwise_merge_sort_scalar(int* arr, int n, int block_size = 16) {
+    // 1. Sort every block of 16
     for (int i = 0; i < n; i += block_size)
         selection_sort16(arr + i);
 
@@ -55,7 +57,7 @@ void blockwise_merge_sort(int* arr, int n, int block_size = 16) {
             if (i + 2 * size <= n) {
                 merge_blocks(arr + i, arr + i + size, buf + i, size);
             } else if (i + size < n) {
-                // Handle end of array if it's not a perfect fit
+                int left_size = size;
                 int right_size = n - (i + size);
                 merge_blocks(arr + i, arr + i + size, buf + i, right_size);
             } else {
@@ -68,7 +70,7 @@ void blockwise_merge_sort(int* arr, int n, int block_size = 16) {
 }
 
 int main() {
-    constexpr int n = 1 << 15; // 32768
+    constexpr int n = 1 << 15; // 32768, must be multiple of 16
     int* data = aligned_malloc(n);
     int* ref = aligned_malloc(n);
 
@@ -80,11 +82,11 @@ int main() {
     std::memcpy(ref, data, n * sizeof(int));
 
     auto t1 = std::chrono::high_resolution_clock::now();
-    blockwise_merge_sort(data, n, 16);
+    blockwise_merge_sort_scalar(data, n, 16);
     auto t2 = std::chrono::high_resolution_clock::now();
 
     bool ok = is_sorted(data, n);
-    std::cout << "Blockwise Merge Sort " << (ok ? "SUCCESS" : "FAIL") << std::endl;
+    std::cout << "Blockwise Merge Sort (scalar merge) " << (ok ? "SUCCESS" : "FAIL") << std::endl;
     auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count();
     std::cout << "Blockwise Merge Sort Time: " << ms << " ms" << std::endl;
 
