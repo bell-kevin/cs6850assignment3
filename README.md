@@ -1,5 +1,7 @@
 <a name="readme-top"></a>
 
+# Step 6 Output:
+
 # Step 5 Output:
 
 kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++17 -mavx512f -O3 bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
