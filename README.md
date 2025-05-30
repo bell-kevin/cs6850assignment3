@@ -1,6 +1,20 @@
 <a name="readme-top"></a>
 
+# Step 8 Output:
+
 # Step 7 Output:
+
+kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++17 -mavx512f -O3 bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
+
+kb24850@morpheus:~/cs6850-sum25$ ./bitonic_sort_avx512.x
+
+Blockwise Merge Sort (AVX-512 block sort, scalar merge) SUCCESS
+
+Blockwise Merge Sort Time: 8 ms
+
+std::stable_sort Time: 4 ms
+
+kb24850@morpheus:~/cs6850-sum25$ 
 
 # Step 6 Output:
 
