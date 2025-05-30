@@ -1,6 +1,19 @@
 <a name="readme-top"></a>
 
 # 
+kb24850@morpheus:~$ cd cs6850-sum25
+
+kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++17 -mavx512f -O3 bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
+
+kb24850@morpheus:~/cs6850-sum25$ ./bitonic_sort_avx512.x
+
+Bitonic Scalar Sort SUCCESS
+
+Bitonic Scalar Sort Time: 18 ms
+
+std::stable_sort Time: 3 ms
+
+kb24850@morpheus:~/cs6850-sum25$ 
 
 --------------------------------------------------------------------------------------------------------------------------
 == We're Using GitHub Under Protest ==
