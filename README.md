@@ -2,6 +2,84 @@
 
 # Step 8 Output:
 
+kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++20 -mavx512f -O3 -fopenmp bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
+
+kb24850@morpheus:~/cs6850-sum25$ ./bitonic_sort_avx512.x
+
+Allocating arrays with 16777216 integers
+
+Using up to 64 threads
+
+Running unit tests...
+
+  Test descending 32 elements
+  
+Initial block sort (size 32)
+
+  Test ascending 32 elements
+  
+Initial block sort (size 32)
+
+  Test random 64 elements
+  
+Initial block sort (size 32)
+
+Merging blocks of 32 into 64...
+
+Unit tests passed
+
+Sorting 16777216 random integers...
+
+Initial block sort (size 32)
+
+Merging blocks of 32 into 64...
+
+Merging blocks of 64 into 128...
+
+Merging blocks of 128 into 256...
+
+Merging blocks of 256 into 512...
+
+Merging blocks of 512 into 1024...
+
+Merging blocks of 1024 into 2048...
+
+Merging blocks of 2048 into 4096...
+
+Merging blocks of 4096 into 8192...
+
+Merging blocks of 8192 into 16384...
+
+Merging blocks of 16384 into 32768...
+
+Merging blocks of 32768 into 65536...
+
+Merging blocks of 65536 into 131072...
+
+Merging blocks of 131072 into 262144...
+
+Merging blocks of 262144 into 524288...
+
+Merging blocks of 524288 into 1048576...
+
+Merging blocks of 1048576 into 2097152...
+
+Merging blocks of 2097152 into 4194304...
+
+Merging blocks of 4194304 into 8388608...
+
+Merging blocks of 8388608 into 16777216...
+
+Bitonic vector sort time: 515.688 ms
+
+Verification: sorted
+
+std::stable_sort time: 1551.26 ms
+
+Results match: yes
+
+kb24850@morpheus:~/cs6850-sum25$ 
+
 # Step 7 Output:
 
 kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++17 -mavx512f -O3 bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
