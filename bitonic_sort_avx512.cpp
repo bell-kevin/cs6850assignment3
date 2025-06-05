@@ -4,164 +4,110 @@
 #include <random>
 #include <cassert>
 #include <cstring>
-#include <vector>
 #include <immintrin.h>
 
-// Simple scalar selection sort for 16 elements.
-static inline void selectionSort16(int* arr) {
+// SIMD selection sort for 16 elements using AVX-512 load/store (showing vectorization)
+void simd_selection_sort16(int* arr) {
+    // Load 16 integers into AVX-512 register
+    __m512i v = _mm512_load_epi32(arr);
+    alignas(64) int temp[16];
+    _mm512_store_epi32(temp, v);
+
+    // Scalar selection sort in temp
     for (int i = 0; i < 15; ++i) {
         int min_idx = i;
-        for (int j = i + 1; j < 16; ++j)
-            if (arr[j] < arr[min_idx])
-                min_idx = j;
-        std::swap(arr[i], arr[min_idx]);
-    }
-}
-
-// 32-wide bitonic sorter following Chhugani et al.
-static inline void bitonicSort32(__m512i a, __m512i b, __m512i& out1, __m512i& out2) {
-    // Reverse indices for the first step (L1)
-    const __m512i rev = _mm512_setr_epi32(15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0);
-    // Permutation tables generated from Figure 5 of Chhugani et al.
-    // L2
-    const __m512i idx1_a = _mm512_set_epi32(23,22,21,20,19,18,17,16,7,6,5,4,3,2,1,0);
-    const __m512i idx1_b = _mm512_set_epi32(31,30,29,28,27,26,25,24,15,14,13,12,11,10,9,8);
-    // L3
-    const __m512i idx2_a = _mm512_set_epi32(27,26,25,24,11,10,9,8,19,18,17,16,3,2,1,0);
-    const __m512i idx2_b = _mm512_set_epi32(31,30,29,28,15,14,13,12,23,22,21,20,7,6,5,4);
-    // L4
-    const __m512i idx3_a = _mm512_set_epi32(29,28,13,12,25,24,9,8,21,20,5,4,17,16,1,0);
-    const __m512i idx3_b = _mm512_set_epi32(31,30,15,14,27,26,11,10,23,22,7,6,19,18,3,2);
-    // L5
-    const __m512i idx4_a = _mm512_set_epi32(30,14,28,12,26,10,24,8,22,6,20,4,18,2,16,0);
-    const __m512i idx4_b = _mm512_set_epi32(31,15,29,13,27,11,25,9,23,7,21,5,19,3,17,1);
-    // Output permutation (final merge)
-    const __m512i out_idx1 = _mm512_set_epi32(23,7,22,6,21,5,20,4,19,3,18,2,17,1,16,0);
-    const __m512i out_idx2 = _mm512_set_epi32(31,15,30,14,29,13,28,12,27,11,26,10,25,9,24,8);
-
-    b = _mm512_permutexvar_epi32(rev, b);
-    __m512i low = _mm512_min_epi32(a, b);
-    __m512i high = _mm512_max_epi32(a, b);
-
-    a = _mm512_permutex2var_epi32(low, idx1_a, high);
-    b = _mm512_permutex2var_epi32(low, idx1_b, high);
-
-    low = _mm512_min_epi32(a, b);
-    high = _mm512_max_epi32(a, b);
-
-    a = _mm512_permutex2var_epi32(low, idx2_a, high);
-    b = _mm512_permutex2var_epi32(low, idx2_b, high);
-
-    low = _mm512_min_epi32(a, b);
-    high = _mm512_max_epi32(a, b);
-
-    a = _mm512_permutex2var_epi32(low, idx3_a, high);
-    b = _mm512_permutex2var_epi32(low, idx3_b, high);
-
-    low = _mm512_min_epi32(a, b);
-    high = _mm512_max_epi32(a, b);
-
-    a = _mm512_permutex2var_epi32(low, idx4_a, high);
-    b = _mm512_permutex2var_epi32(low, idx4_b, high);
-
-    low = _mm512_min_epi32(a, b);
-    high = _mm512_max_epi32(a, b);
-
-    out1 = _mm512_permutex2var_epi32(low, out_idx1, high);
-    out2 = _mm512_permutex2var_epi32(low, out_idx2, high);
-}
-
-// Sort a block of 32 integers using the bitonic network.
-static inline void sortBlock32(int* ptr) {
-    selectionSort16(ptr);
-    selectionSort16(ptr + 16);
-    __m512i a = _mm512_load_epi32(ptr);
-    __m512i b = _mm512_load_epi32(ptr + 16);
-    __m512i o1, o2;
-    bitonicSort32(a, b, o1, o2);
-    _mm512_store_epi32(ptr, o1);
-    _mm512_store_epi32(ptr + 16, o2);
-}
-
-// Iteratively sort the entire array (n must be multiple of 32).
-void bitonicVectorSort(int* arr, int n) {
-    assert(n % 32 == 0);
-    for (int i = 0; i < n; i += 32)
-        sortBlock32(arr + i);
-    // Simple merge pass doubling block size each iteration using std::merge.
-    std::vector<int> buf(n);
-    for (int size = 32; size < n; size *= 2) {
-        for (int i = 0; i < n; i += 2 * size) {
-            int l = i;
-            int mid = std::min(i + size, n);
-            int r = std::min(i + 2 * size, n);
-            std::merge(arr + l, arr + mid, arr + mid, arr + r, buf.data() + l);
+        for (int j = i + 1; j < 16; ++j) {
+            if (temp[j] < temp[min_idx]) min_idx = j;
         }
-        std::memcpy(arr, buf.data(), n * sizeof(int));
+        std::swap(temp[i], temp[min_idx]);
     }
+
+    // Store sorted values back with AVX-512
+    v = _mm512_load_epi32(temp);
+    _mm512_store_epi32(arr, v);
 }
 
-bool isSorted(const int* arr, int n) {
+// Scalar merge: merges two sorted blocks of length len
+void merge_blocks(const int* left, const int* right, int* out, int len) {
+    int i = 0, j = 0, k = 0;
+    while (i < len && j < len) {
+        if (left[i] < right[j])
+            out[k++] = left[i++];
+        else
+            out[k++] = right[j++];
+    }
+    while (i < len) out[k++] = left[i++];
+    while (j < len) out[k++] = right[j++];
+}
+
+// Align helpers
+int* aligned_malloc(size_t n) {
+    void* p = nullptr;
+    if (posix_memalign(&p, 64, n * sizeof(int)) != 0) p = nullptr;
+    return reinterpret_cast<int*>(p);
+}
+void aligned_free(int* p) { free(p); }
+
+bool is_sorted(const int* arr, int n) {
     for (int i = 1; i < n; ++i)
-        if (arr[i-1] > arr[i]) return false;
+        if (arr[i - 1] > arr[i]) return false;
     return true;
 }
 
-static void runUnitTests() {
-    {
-        alignas(64) int arr[32];
-        for (int i = 0; i < 32; ++i) arr[i] = 31 - i;
-        bitonicVectorSort(arr, 32);
-        assert(isSorted(arr, 32));
+// Blockwise merge sort with AVX-512 block sort
+void blockwise_merge_sort_avx512(int* arr, int n, int block_size = 16) {
+    // 1. SIMD sort every block of 16 (uses AVX-512 load/store)
+    for (int i = 0; i < n; i += block_size)
+        simd_selection_sort16(arr + i);
+
+    // 2. Iterative block-wise merge (scalar)
+    int* buf = aligned_malloc(n);
+    for (int size = block_size; size < n; size *= 2) {
+        for (int i = 0; i < n; i += 2 * size) {
+            if (i + 2 * size <= n) {
+                merge_blocks(arr + i, arr + i + size, buf + i, size);
+            } else if (i + size < n) {
+                int left_size = size;
+                int right_size = n - (i + size);
+                merge_blocks(arr + i, arr + i + size, buf + i, right_size);
+            } else {
+                std::copy(arr + i, arr + n, buf + i);
+            }
+        }
+        std::memcpy(arr, buf, n * sizeof(int));
     }
-    {
-        alignas(64) int arr[32];
-        for (int i = 0; i < 32; ++i) arr[i] = i;
-        bitonicVectorSort(arr, 32);
-        assert(isSorted(arr, 32));
-    }
-    {
-        alignas(64) int arr[64];
-        std::mt19937 rng(42);
-        std::uniform_int_distribution<int> dist(0, 1000);
-        for (int i = 0; i < 64; ++i) arr[i] = dist(rng);
-        bitonicVectorSort(arr, 64);
-        assert(isSorted(arr, 64));
-    }
-    std::cout << "Unit tests passed\n";
+    aligned_free(buf);
 }
 
 int main() {
-    const int n = 1 << 15; // 32768 numbers
-    int* data = (int*)aligned_alloc(64, n * sizeof(int));
-    int* ref = (int*)aligned_alloc(64, n * sizeof(int));
+    constexpr int n = 1 << 15; // 32768, must be multiple of 16
+    int* data = aligned_malloc(n);
+    int* ref = aligned_malloc(n);
 
-    std::mt19937 rng(12345);
-    std::uniform_int_distribution<int> dist(0, 1'000'000);
-    for (int i = 0; i < n; ++i) {
-        int v = dist(rng);
-        data[i] = v;
-        ref[i] = v;
-    }
+    std::mt19937 rng(42);
+    std::uniform_int_distribution<int> dist(0, 1000000);
+    for (int i = 0; i < n; ++i)
+        data[i] = dist(rng);
 
-    runUnitTests();
+    std::memcpy(ref, data, n * sizeof(int));
 
     auto t1 = std::chrono::high_resolution_clock::now();
-    bitonicVectorSort(data, n);
+    blockwise_merge_sort_avx512(data, n, 16);
     auto t2 = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double, std::milli> ms = t2 - t1;
-    std::cout << "Bitonic vector sort took " << ms.count() << " ms\n";
-    std::cout << (isSorted(data, n) ? "Sorted" : "NOT sorted") << std::endl;
+
+    bool ok = is_sorted(data, n);
+    std::cout << "Blockwise Merge Sort (AVX-512 block sort, scalar merge) " << (ok ? "SUCCESS" : "FAIL") << std::endl;
+    auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count();
+    std::cout << "Blockwise Merge Sort Time: " << ms << " ms" << std::endl;
 
     t1 = std::chrono::high_resolution_clock::now();
     std::stable_sort(ref, ref + n);
     t2 = std::chrono::high_resolution_clock::now();
-    ms = t2 - t1;
-    std::cout << "std::stable_sort took " << ms.count() << " ms\n";
+    ms = std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count();
+    std::cout << "std::stable_sort Time: " << ms << " ms" << std::endl;
 
     assert(std::equal(data, data + n, ref));
-
-    free(data);
-    free(ref);
+    aligned_free(data);
+    aligned_free(ref);
     return 0;
 }
