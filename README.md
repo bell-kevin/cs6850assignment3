@@ -1,6 +1,6 @@
 <a name="readme-top"></a>
 
-# Step 8 Output:
+# Good Output:
 
 kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++20 -mavx512f -O3 -fopenmp bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
 
@@ -80,7 +80,7 @@ Results match: yes
 
 kb24850@morpheus:~/cs6850-sum25$ 
 
-# Step 7 Output:
+# Try 7 Output:
 
 kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++17 -mavx512f -O3 bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
 
@@ -94,7 +94,7 @@ std::stable_sort Time: 4 ms
 
 kb24850@morpheus:~/cs6850-sum25$ 
 
-# Step 6 Output:
+# Try 6 Output:
 
 kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++17 -mavx512f -O3 bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
 
@@ -108,7 +108,7 @@ std::stable_sort Time: 4 ms
 
 kb24850@morpheus:~/cs6850-sum25$ 
 
-# Step 5 Output:
+# Try 5 Output:
 
 kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++17 -mavx512f -O3 bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
 
@@ -122,7 +122,7 @@ std::stable_sort Time: 4 ms
 
 kb24850@morpheus:~/cs6850-sum25$ 
 
-# Step 4 Output:
+# Try 4 Output:
 
 kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++17 -mavx512f -O3 bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
 
@@ -136,7 +136,7 @@ std::stable_sort Time: 5 ms
 
 kb24850@morpheus:~/cs6850-sum25$ 
 
-# Step 3 Output:
+# Try 3 Output:
 
 kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++17 -mavx512f -O3 bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
 
@@ -146,7 +146,7 @@ SIMD 32-merge SUCCESS!
 
 kb24850@morpheus:~/cs6850-sum25$ 
 
-# Step 2 Output:
+# Try 2 Output:
 
 kb24850@morpheus:~/cs6850-sum25$ g++ -std=c++17 -mavx512f -O3 bitonic_sort_avx512.cpp -o bitonic_sort_avx512.x
 
@@ -160,7 +160,7 @@ std::stable_sort Time: 6 ms
 
 kb24850@morpheus:~/cs6850-sum25$ 
 
-# Step 1 Output:
+# Try 1 Output:
 
 kb24850@morpheus:~$ cd cs6850-sum25
 
