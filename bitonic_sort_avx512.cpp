@@ -108,6 +108,7 @@ bool isSorted(const int* arr, int n) {
 }
 
 static void runUnitTests() {
+    std::cout << "Running unit tests..." << std::endl;
     {
         alignas(64) int arr[32];
         for (int i = 0; i < 32; ++i) arr[i] = 31 - i;
@@ -128,7 +129,7 @@ static void runUnitTests() {
         bitonicVectorSort(arr, 64);
         assert(isSorted(arr, 64));
     }
-    std::cout << "Unit tests passed\n";
+    std::cout << "Unit tests passed" << std::endl;
 }
 
 int main() {
@@ -146,18 +147,21 @@ int main() {
 
     runUnitTests();
 
+    std::cout << "Sorting " << n << " random integers..." << std::endl;
+
     auto t1 = std::chrono::high_resolution_clock::now();
     bitonicVectorSort(data, n);
     auto t2 = std::chrono::high_resolution_clock::now();
     std::chrono::duration<double, std::milli> ms = t2 - t1;
-    std::cout << "Bitonic vector sort took " << ms.count() << " ms\n";
-    std::cout << (isSorted(data, n) ? "Sorted" : "NOT sorted") << std::endl;
+    std::cout << "Bitonic vector sort time: " << ms.count() << " ms" << std::endl;
+    std::cout << "Verification: "
+              << (isSorted(data, n) ? "sorted" : "NOT sorted") << std::endl;
 
     t1 = std::chrono::high_resolution_clock::now();
     std::stable_sort(ref, ref + n);
     t2 = std::chrono::high_resolution_clock::now();
     ms = t2 - t1;
-    std::cout << "std::stable_sort took " << ms.count() << " ms\n";
+    std::cout << "std::stable_sort time: " << ms.count() << " ms" << std::endl;
 
     assert(std::equal(data, data + n, ref));
 
